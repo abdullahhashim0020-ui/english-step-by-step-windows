@@ -1,0 +1,36 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["build/**", ".github/workflows/installer.yml"]
+permissions:
+  contents: write
+concurrency: installer
+jobs:
+  installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      - run: python -m pip install -q uv cryptography httpx==0.29.0
+      - run: python build/make.py https://english-step-by-step-production-d01e343c.up.railway.app "$RUNNER_TEMP/work"
+      - name: Put it on the download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/work"
+          v="v$(cat version.txt)"
+          sum=$(sha256sum dist/EnglishStepByStep-Setup.exe | cut -d' ' -f1)
+          { cat "$GITHUB_WORKSPACE/build/notes.md"; printf '\n`SHA-256: %s`\n' "$sum"; } > notes.md
+          title="الإنجليزية خطوة خطوة ${v#v}: برنامج ويندوز"
+          if gh release view "$v" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$v" dist/EnglishStepByStep-Setup.exe --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$v" --title "$title" --notes-file notes.md --latest -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$v" dist/EnglishStepByStep-Setup.exe --title "$title" --notes-file notes.md --latest -R "$GITHUB_REPOSITORY"
+          fi

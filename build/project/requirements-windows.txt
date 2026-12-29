@@ -1,0 +1,13 @@
+# Windows app. Same versions as the website, without the server parts.
+flet==1.2.0
+flet-desktop==1.2.0
+flet-audio==1.2.0
+flet-audio-recorder==1.2.0
+sounddevice==0.5.6
+soundfile==0.14.0
+httpx==0.29.0
+pydantic==2.14.4
+SQLAlchemy==2.1.10
+pypdf==7.4.2
+numpy==2.5.5
+sherpa-onnx==2.0.4
